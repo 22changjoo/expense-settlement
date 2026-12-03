@@ -9,7 +9,7 @@
 | 백엔드 | Google Apps Script Web App (`apps-script/`) |
 | 데이터 | Google Sheets — `경비정산시스템_데이터` |
 | 영수증 이미지 | Google Drive `내 드라이브/경비정산_영수증/` (비공개) |
-| 자동 분류 | Claude Vision (`claude-sonnet-5`) |
+| 자동 분류 | 영수증 읽기: Claude Vision (`claude-sonnet-5`) · 항목 분류: Jev (TypeSafe AI) |
 
 ```
 경비정산시스템/
@@ -20,6 +20,7 @@
 │   ├── Dates.gs          날짜 정규화·월 계산
 │   ├── Drive.gs          영수증/입금캡처 저장
 │   ├── Vision.gs         Claude Vision 분석·정기구독 매칭
+│   ├── Jev.gs            Jev 항목·세부항목 분류, 직접 고친 분류 기억
 │   ├── Expense.gs        지출기록 CRUD
 │   ├── Settlement.gs     정산 대사
 │   ├── Dashboard.gs      예산 집계·정기구독 예상 반영
@@ -58,6 +59,7 @@ cd apps-script && clasp create --type sheets --title "경비정산시스템" && 
 | `SPREADSHEET_ID` | 데이터 시트 ID. 시트에 연결된 프로젝트면 자동으로 채워지고, 독립 프로젝트면 `setupScriptProperties` 안의 `sheetId` 변수에 직접 넣습니다 |
 | `API_TOKEN` | 웹앱 접근 토큰 — 실행 로그에 출력됩니다. 앱 첫 실행 때 붙여 넣습니다 |
 | `ANTHROPIC_API_KEY` | Claude Vision 호출용 키 |
+| `TYPESAFE_API_KEY` | Jev 항목 분류용 키(카톡 AI 비서와 같은 키). 비워 두면 Claude 가 분류합니다 |
 
 이어서 **`setupSheetsAndFolders`** 와 **`setupAnnualTrigger`** 를 한 번씩 실행합니다.
 토큰을 새로 발급하려면 **`resetApiToken`** 을 실행하고, 앱 설정 화면에서 다시 입력하십시오.
@@ -255,6 +257,9 @@ Apps Script 응답은 서버 처리에만 2~4초가 걸립니다(네트워크가
 - 화면이 비거나 이상하면 설정 → **최신 버전으로 새로고침** 을 누르십시오. 서비스 워커
   등록과 캐시를 모두 지우고 다시 받습니다.
 - 자동 분류는 초안입니다. 저장 전에 항상 화면에서 확인·수정하십시오.
+- 항목·세부항목은 Jev 가 확신도와 함께 정합니다. 확신이 낮거나 Claude 와 판단이 갈리면 "분류 확인 필요"가 빨간 글씨로 나옵니다.
+- 자동 분류를 고쳐서 저장하면 그 상호·상품을 기억해(스크립트 속성 `JEV_EXAMPLES`, 최근 40건), 같은 영수증은 다음부터 고친 대로 분류합니다. 잘못 기억된 것은 그 속성에서 지우면 됩니다.
+- Jev 에는 상호·상품명·금액만 보내고 영수증 사진은 보내지 않습니다.
 
 ### 같은 내용이 두 번 저장되지 않도록
 

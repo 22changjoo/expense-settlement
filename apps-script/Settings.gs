@@ -195,6 +195,7 @@ function driveStatus_() {
     폴더URL: root.getUrl(),
     공유상태: String(root.getSharingAccess()),
     시트URL: spreadsheet_().getUrl(),
-    ANTHROPIC_API_KEY: prop_('ANTHROPIC_API_KEY') ? '설정됨' : '미설정'
+    ANTHROPIC_API_KEY: prop_('ANTHROPIC_API_KEY') ? '설정됨' : '미설정',
+    TYPESAFE_API_KEY: prop_('TYPESAFE_API_KEY') ? '설정됨' : '미설정'
   };
 }

@@ -182,6 +182,16 @@ function analyzeReceipt_(base64, mimeType) {
   parsed.amount_source = String(parsed.amount_source || '').slice(0, 30);
   if (['high', 'medium', 'low'].indexOf(parsed.confidence) < 0) parsed.confidence = 'medium';
 
+  // 항목·세부항목은 Jev 가 확신도와 함께 다시 정합니다. 안 되면 Claude 제안을 그대로 둡니다.
+  var jev = jevClassify_(parsed);
+  if (jev) {
+    parsed.suggested_category = jev.category;
+    parsed.suggested_subcategory = jev.category === '목회비' ? (jev.subcategory || '기타') : '';
+    parsed.classify = jev;
+  } else {
+    parsed.classify = { by: 'claude', category: parsed.suggested_category, subcategory: parsed.suggested_subcategory, check: false };
+  }
+
   // 상호와 상품명 모두를 후보로 두고 정기구독을 찾습니다.
   // 온라인 결제 전표는 상호가 결제대행사로 찍히는 일이 많아 상품명이 더 정확합니다.
   var match = matchSubscription_([parsed.product, parsed.vendor], parsed.date);

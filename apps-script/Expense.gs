@@ -47,6 +47,8 @@ function createExpense_(p) {
   };
   if (row['요청ID']) ensureColumn_(CFG.SHEET_EXPENSE, '요청ID');
   appendRow_(CFG.SHEET_EXPENSE, row);
+  // 자동 분류를 고쳤으면 다음 분류 때 참고하도록 남깁니다(정기구독으로 정한 것은 제외).
+  if (!row['연결구독ID']) rememberCorrection_(p.분류제안, row['항목'], row['목회비세부항목']);
   return row;
 }
 

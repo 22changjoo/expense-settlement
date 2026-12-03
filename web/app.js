@@ -1153,7 +1153,33 @@ function analysisNote(a) {
   if (missing.length) {
     lines.push(`<p class="form-note" style="margin-top:0">${missing.join(' · ')}은(는) 읽지 못했습니다. 직접 채워 주세요.</p>`);
   }
+  const cls = classifyNote(a.classify);
+  if (cls) lines.push(cls);
   return lines.join('');
+}
+
+/** Jev 항목 분류 결과 한 줄. 애매하면 무엇과 헷갈렸는지 함께 보여 줍니다. */
+function classifyNote(c) {
+  if (!c || (c.by !== 'jev' && c.by !== 'memory')) return '';
+  const pct = x => `${Math.round((x || 0) * 100)}%`;
+  const label = c.category + (c.category === '목회비' && c.subcategory ? ` · ${c.subcategory}` : '');
+  if (c.by === 'memory') {
+    return `<p class="form-note" style="margin-top:0">자동 분류: <b>${UI.esc(label)}</b> (지난번에 직접 고치신 대로)</p>`;
+  }
+  if (!c.check) {
+    return `<p class="form-note" style="margin-top:0">자동 분류: <b>${UI.esc(label)}</b> (확신 ${pct(c.confidence)})</p>`;
+  }
+  const alt = [];
+  const second = (c.top || [])[1];
+  if (second && second.확률 >= 0.15) alt.push(`${second.이름} ${pct(second.확률)}`);
+  const subSecond = (c.subTop || [])[1];
+  if (c.category === '목회비' && subSecond && subSecond.확률 >= 0.15) alt.push(`${subSecond.이름} ${pct(subSecond.확률)}`);
+  if (c.claudeCategory && c.claudeCategory !== c.category && !alt.some(s => s.startsWith(c.claudeCategory))) {
+    alt.push(`${c.claudeCategory}일 수도`);
+  }
+  return `<p class="form-error" style="margin-top:0">분류 확인 필요: <b>${UI.esc(label)}</b>`
+    + ` (확신 ${pct(c.category === '목회비' && c.subConfidence != null ? Math.min(c.confidence, c.subConfidence) : c.confidence)})`
+    + `${alt.length ? ` · ${UI.esc(alt.join(', '))}` : ''} — 항목을 한 번 확인해 주세요.</p>`;
 }
 
 /** 건강관리 미니 게이지 — 저장 전에 한도 초과 여부를 바로 확인합니다. */
@@ -1386,6 +1412,15 @@ function saveUpload() {
     영수증제출상태: u.kind === 'none' ? '영수증없음' : '미제출',
     요청ID: u.requestId
   };
+  // 자동 분류를 고쳤는지 서버가 알 수 있도록 처음 제안을 함께 보냅니다(다음 분류 때 참고).
+  const a = u.analysis;
+  if (a && a.classify) {
+    payload.분류제안 = {
+      상호: a.vendor || '', 상품: a.product || '',
+      항목: a.suggested_category || '', 세부: a.suggested_subcategory || '',
+      확인필요: !!a.classify.check
+    };
+  }
 
   addExpenseLocal({
     지출ID: '등록중-' + u.requestId.slice(0, 8),
@@ -2088,7 +2123,8 @@ function bindSettings(root, budget, addable) {
       <div class="kv"><span class="k">Drive 폴더</span><span class="v"><a href="${UI.esc(st.폴더URL)}" target="_blank" rel="noopener">${UI.esc(st.폴더명)}</a></span></div>
       <div class="kv"><span class="k">공유 상태</span><span class="v">${UI.esc(st.공유상태)}</span></div>
       <div class="kv"><span class="k">데이터 시트</span><span class="v"><a href="${UI.esc(st.시트URL)}" target="_blank" rel="noopener">열기</a></span></div>
-      <div class="kv"><span class="k">Claude API 키</span><span class="v">${UI.esc(st.ANTHROPIC_API_KEY)}</span></div>`;
+      <div class="kv"><span class="k">Claude API 키</span><span class="v">${UI.esc(st.ANTHROPIC_API_KEY)}</span></div>
+      <div class="kv"><span class="k">Jev 분류 키</span><span class="v">${UI.esc(st.TYPESAFE_API_KEY || '미설정')}</span></div>`;
   }).catch(() => {});
 }
 

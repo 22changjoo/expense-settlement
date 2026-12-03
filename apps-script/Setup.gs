@@ -24,6 +24,7 @@ function setupScriptProperties() {
   if (sheetId && !current.SPREADSHEET_ID) next.SPREADSHEET_ID = sheetId;
   if (!current.API_TOKEN) next.API_TOKEN = Utilities.getUuid();
   if (current.ANTHROPIC_API_KEY === undefined) next.ANTHROPIC_API_KEY = '';
+  if (current.TYPESAFE_API_KEY === undefined) next.TYPESAFE_API_KEY = '';   // Jev 항목 분류 (비우면 Claude 분류)
   if (Object.keys(next).length) props_().setProperties(next, false);
 
   if (!prop_('SPREADSHEET_ID')) {
